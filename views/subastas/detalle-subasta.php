@@ -1,17 +1,34 @@
 <?php
+$dirnameMain = dirname(__DIR__, 2);
+require_once $dirnameMain . '/config/env.php';
+require_once dirname(__DIR__,2) . '/controllers/catalogo_controller.php';
 $titulo = "Detalles";
 $pagina = "detalles";
 
-$dirnameMain = dirname(__DIR__, 2);
+$estadoTextos = [
+    'finalizada' => 'Subasta finalizada',
+    'sin_ofertas' => 'Finalizó sin ofertas',
+    'pendiente' => 'En revisión por moderación',
+    'rechazada' => 'No fue aprobada',
+    'cancelada' => 'Subasta cancelada',
+];
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$id || $id < 1) {
     http_response_code(404);
     exit('Subasta no válida');
 }
-
-require_once $dirnameMain . '/config/env.php';
-
+$s = $id > 0 ? obtenerDetalleSubasta($id, (int)($_SESSION["id_usuario"] ?? 0)) : null;
+    if (!$s) {
+        // no existe o no se puede ver
+        require dirname(__DIR__) . '/404.php';
+        exit;
+        }
+        
 if (!function_exists('e')) {
     function e($texto)
     {
@@ -40,7 +57,7 @@ if (!function_exists('e')) {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
     <link href="<?= BASE_URL ?>assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="<?= BASE_URL ?>assets/css/style.css" rel="stylesheet">
-    <link href="<?= BASE_URL ?>assets/css/main.css?v=47" rel="stylesheet">
+    <link href="<?= BASE_URL ?>assets/css/main.css?v=48" rel="stylesheet">
     <link href="<?= BASE_URL ?>assets/css/forms.css" rel="stylesheet">
     <link href="<?= BASE_URL ?>assets/css/productos.css?v=1" rel="stylesheet">
     <link href="<?= BASE_URL ?>assets/css/admin-dashboard.css?v=1" rel="stylesheet">
@@ -81,6 +98,13 @@ if (!function_exists('e')) {
                                     <div>
                                         <h2 class="h5 text-main-ppi fw-bold mb-0">Pujas realizadas</h2>
                                         <small id="chat-resumen" class="text-second-ppi">0 pujas · 0 postores</small>
+                                    </div>
+                                    <div>
+                                        <span class="d-block small text-second-ppi">Tiempo restante</span>
+                                        <span id="detalle-tiempo-restante" class="d-block h5 mb-0 tiempo-ppi">
+                                            <i class="far fa-clock me-1"></i><span id="detalle-countdown">—</span>
+                                        </span>
+                                        <span id="detalle-cierre-texto" class="small text-second-ppi">Cierra el —</span>
                                     </div>
                                     <span class="status-badge status-activa">
                                         <span class="status-dot"></span>En vivo
@@ -227,8 +251,8 @@ if (!function_exists('e')) {
     </div>
     <div class="modal fade" id="modalConfirmar" tabindex="-1" aria-labelledby="modalConfirmarLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
-            <div class="modal-content">
-                <div class="modal-header">
+            <div class="modal-content" style="background-color: #151813; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.8); padding: 0.35rem;">
+                <div class="modal-header" style="border-bottom: none; padding: 1.25rem 1.4rem 0.5rem;">
                     <h5 class="modal-title fw-bold text-white m-0" id="modalConfirmarLabel">
                         Confirmar
                     </h5>
@@ -257,9 +281,10 @@ if (!function_exists('e')) {
     <script>
         const id_subasta = <?= (int) $id ?>,
             ruta_controller = "<?= BASE_URL ?>controllers/detalleSubastaController.php",
-            ruta_base_img = "<?php BASE_URL ?>uploads/productos/"
+            ruta_base_img = "<?= BASE_URL ?>uploads/productos/"
     </script>
     <script src="<?= BASE_URL ?>assets/js/toast-ppi.js?v=2"></script>
+    <script src="<?= BASE_URL ?>assets/js/temporizador-subastas.js"></script>
     <script src="<?= BASE_URL ?>assets/js/detalleSubasta.js"></script>
 </body>
 
